@@ -1,0 +1,38 @@
+<!DOCTYPE html><html><head><title>Admin</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="admin-sidebar"><h2>TinyBotics Admin</h2><p>Dashboard</p><p>Orders</p><p>Visitors</p></div>
+<div class="admin-main"><h1>Admin Panel</h1><div id="stats" class="card-grid"></div><div class="admin-table"><table class="table" id="ordersTable"></table></div><div class="visitor-grid" id="visitors"></div></div>
+<div class="toast"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore,collection,getDocs,updateDoc,doc,deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBPeJZRj48zLkgLziX-AaB--edSS_GfoOU",
+  authDomain: "anonymousconfession-19707.firebaseapp.com",
+  databaseURL: "https://anonymousconfession-19707-default-rtdb.firebaseio.com",
+  projectId: "anonymousconfession-19707",
+  storageBucket: "anonymousconfession-19707.firebasestorage.app",
+  messagingSenderId: "513711142017",
+  appId: "1:513711142017:web:319791913b52aa5b644980"
+};
+
+const ADMIN_EMAIL='your-admin@email.com';
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+onAuthStateChanged(auth, async u=>{
+ if(!u||u.email!==ADMIN_EMAIL) return document.body.innerHTML='<h1>Unauthorized</h1>';
+ const orders=await getDocs(collection(db,'orders'));
+ let revenue=0;
+ ordersTable.innerHTML='<tr><th>ID</th><th>Customer</th><th>Status</th><th>Tracking</th><th>Delete</th></tr>';
+ orders.forEach(d=>{
+  const o=d.data(); revenue+=o.price||0;
+  ordersTable.innerHTML+=`<tr><td>${d.id}</td><td>${o.userName}<br>${o.userEmail}</td><td><select onchange="window.upd('${d.id}',this.value)"><option>${o.status}</option><option>confirmed</option><option>shipped</option><option>delivered</option></select></td><td><input id="t${d.id}" value="${o.trackingLink||''}"><button onclick="window.track('${d.id}')">Save</button></td><td><button onclick="window.del('${d.id}')">Delete</button></td></tr>`
+ })
+ stats.innerHTML=`<div class='card'>Total Revenue ₹${revenue}</div><div class='card'>Total Orders ${orders.size}</div>`;
+ const visitorsSnap=await getDocs(collection(db,'visitors'));
+ visitorsSnap.forEach(v=>{const d=v.data();visitors.innerHTML+=`<div class='card'><h3>${d.name||'User'}</h3><p>${d.email}</p><p>${d.platform}</p><p>${d.language}</p></div>`})
+});
+window.upd=async(id,status)=>updateDoc(doc(db,'orders',id),{status});
+window.track=async(id)=>updateDoc(doc(db,'orders',id),{trackingLink:document.getElementById('t'+id).value});
+window.del=async(id)=>{if(confirm('Delete order?')) await deleteDoc(doc(db,'orders',id)); location.reload();}
+</script></body></html>

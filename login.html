@@ -1,0 +1,101 @@
+<!DOCTYPE html><html><head><title>Login</title><link rel="stylesheet" href="style.css"></head><body>
+<nav class="navbar">
+<div class="logo">Tiny<span>Botics</span></div>
+<div class="nav-links">
+<a href="index.html">Home</a>
+<a href="about.html">About</a>
+<a href="faq.html">FAQ</a>
+<a href="contact.html">Contact</a>
+<a href="orders.html">My Orders</a>
+</div>
+<div id="authArea" class="auth-buttons"></div>
+</nav>
+<div class="toast"></div>
+
+<div class="auth-wrap"><div class="auth-card">
+<h2>Login / Signup</h2>
+<input id="name" placeholder="Name (signup)">
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button class="btn" id="loginBtn">Login</button>
+<button class="btn btn-outline" id="signupBtn">Signup</button>
+</div></div>
+<div class="modal" id="addressModal"><div class="modal-content">
+<h2>Shipping Address</h2>
+<input id="fullName" placeholder="Full Name"><input id="phone" placeholder="10 digit mobile">
+<input id="mail" readonly><input id="street" placeholder="House/Flat/Street/Area">
+<input id="city" placeholder="City"><input id="state" placeholder="State">
+<input id="pin" placeholder="6 digit pincode"><input id="landmark" placeholder="Landmark">
+<button class="btn" id="saveAddress">Save Address</button><button class="btn btn-outline" onclick="location='index.html'">Skip</button>
+</div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBPeJZRj48zLkgLziX-AaB--edSS_GfoOU",
+  authDomain: "anonymousconfession-19707.firebaseapp.com",
+  databaseURL: "https://anonymousconfession-19707-default-rtdb.firebaseio.com",
+  projectId: "anonymousconfession-19707",
+  storageBucket: "anonymousconfession-19707.firebasestorage.app",
+  messagingSenderId: "513711142017",
+  appId: "1:513711142017:web:319791913b52aa5b644980"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+window.showToast=(m)=>{const t=document.querySelector('.toast');t.innerText=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+
+onAuthStateChanged(auth, async user=>{
+ const authWrap=document.getElementById('authArea');
+ if(authWrap){
+   if(user){
+     const snap=await getDoc(doc(db,'users',user.uid));
+     const first=(snap.data()?.name||user.email).split(' ')[0];
+     authWrap.innerHTML=`<div>Hi, ${first} <button class="btn" id="logoutBtn">Logout</button></div>`;
+     document.getElementById('logoutBtn').onclick=()=>signOut(auth);
+   } else {
+     authWrap.innerHTML=`<a href="login.html">Login</a><a class="btn" href="login.html">Sign Up</a>`;
+   }
+ }
+});
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBPeJZRj48zLkgLziX-AaB--edSS_GfoOU",
+  authDomain: "anonymousconfession-19707.firebaseapp.com",
+  databaseURL: "https://anonymousconfession-19707-default-rtdb.firebaseio.com",
+  projectId: "anonymousconfession-19707",
+  storageBucket: "anonymousconfession-19707.firebasestorage.app",
+  messagingSenderId: "513711142017",
+  appId: "1:513711142017:web:319791913b52aa5b644980"
+};
+
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+async function afterAuth(user){
+await setDoc(doc(db,'visitors',user.uid),{lastSeen:new Date().toISOString(),email:user.email,name:user.displayName||'',userAgent:navigator.userAgent,platform:navigator.platform,language:navigator.language,screenW:screen.width,screenH:screen.height,referrer:document.referrer},{
+merge:true
+});
+const snap=await getDoc(doc(db,'users',user.uid));
+if(snap.exists()&&snap.data().address)location='index.html';
+else{document.getElementById('addressModal').style.display='flex';mail.value=user.email;fullName.value=user.displayName||'';}
+}
+loginBtn.onclick=async()=>{const r=await signInWithEmailAndPassword(auth,email.value,password.value);afterAuth(r.user)}
+signupBtn.onclick=async()=>{const r=await createUserWithEmailAndPassword(auth,email.value,password.value);await updateProfile(r.user,{displayName:name.value});afterAuth(r.user)}
+saveAddress.onclick=async()=>{
+if(!/^\d{10}$/.test(phone.value)) return showToast('Invalid phone');
+if(!/^\d{6}$/.test(pin.value)) return showToast('Invalid pincode');
+const u=auth.currentUser;
+await setDoc(doc(db,'users',u.uid),{uid:u.uid,name:fullName.value,email:u.email,phone:phone.value,address:{name:fullName.value,phone:phone.value,street:street.value,city:city.value,state:state.value,pincode:pin.value,landmark:landmark.value},updatedAt:new Date().toISOString()});
+location='index.html';
+}
+</script></body></html>
